@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id                Int                @id @default(autoincrement())
+  name              String
+  sku               String?            @unique
+  description       String?
+  species           String?
+  batch             String?
+  expiryDate        DateTime?
+  price             Float
+  stock             Int
+  categoryId        Int?
+  category          Category?           @relation(fields: [categoryId], references: [id])
+  movements         StockMovement[]
+  entryInvoiceItems EntryInvoiceItem[]
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+enum MovementType {
+  ENTRY
+  EXIT
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id             Int           @id @default(autoincrement())
+  productId      Int
+  product        Product       @relation(fields: [productId], references: [id])
+  type           MovementType
+  quantity       Int
+  note           String?
+  reference      String?
+  entryInvoiceId Int?
+  entryInvoice   EntryInvoice? @relation(fields: [entryInvoiceId], references: [id])
+  createdAt      DateTime      @default(now())
+
+  @@index([productId])
+  @@index([entryInvoiceId])
+}
+
+model EntryInvoice {
+  id           Int                @id @default(autoincrement())
+  number       String             @unique
+  supplierName String?
+  invoiceDate  DateTime?
+  note         String?
+  items        EntryInvoiceItem[]
+  movements    StockMovement[]
+  createdAt    DateTime           @default(now())
+}
+
+model EntryInvoiceItem {
+  id             Int          @id @default(autoincrement())
+  entryInvoiceId Int
+  entryInvoice   EntryInvoice @relation(fields: [entryInvoiceId], references: [id])
+  productId      Int
+  product        Product      @relation(fields: [productId], references: [id])
+  quantity       Int
+  unitPrice      Float?
+
+  @@index([entryInvoiceId])
+  @@index([productId])
+}
